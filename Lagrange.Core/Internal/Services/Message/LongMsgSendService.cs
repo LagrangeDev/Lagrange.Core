@@ -4,6 +4,7 @@ using Lagrange.Core.Common.Entity;
 using Lagrange.Core.Internal.Events.Message;
 using Lagrange.Core.Internal.Logic;
 using Lagrange.Core.Internal.Packets.Message;
+using Lagrange.Core.Message;
 using Lagrange.Core.Services;
 using Lagrange.Core.Utility;
 using Lagrange.Core.Utility.Extension;
@@ -16,25 +17,32 @@ internal class LongMsgSendService : BaseService<LongMsgSendEventReq, LongMsgSend
 {
     protected override async ValueTask<ReadOnlyMemory<byte>> Build(LongMsgSendEventReq input, BotContext context)
     {
-        var messages = new List<CommonMessage>(input.Messages.Count);
+        var logic = context.EventContext.GetLogic<MessagingLogic>();
 
-        foreach (var msg in input.Messages)
+        var items = new List<PbMultiMsgItem>
         {
-            var fakeMsg = await context.EventContext.GetLogic<MessagingLogic>().BuildFake(msg);
-            messages.Add(fakeMsg);
+            new()
+            {
+                FileName = "MultiMsg",
+                Buffer = new PbMultiMsgNew { Msg = await BuildAll(input.Messages) }
+            }
+        };
+        foreach (var (fileName, messages) in input.Nested)
+        {
+            items.Add(new PbMultiMsgItem
+            {
+                FileName = fileName,
+                Buffer = new PbMultiMsgNew { Msg = await BuildAll(messages) }
+            });
         }
 
-        var content = new PbMultiMsgTransmit
-        {
-            Items = [new PbMultiMsgItem { FileName = "MultiMsg", Buffer = new PbMultiMsgNew { Msg = messages } }]
-        };
-        
+        var content = new PbMultiMsgTransmit { Items = items };
         await using var dest = new MemoryStream();
         await using var gzip = new GZipStream(dest, CompressionMode.Compress);
         gzip.Write(ProtoHelper.Serialize(content).Span);
         gzip.Close();
-        var compressedContent = dest.ToArray();
-        
+
+        byte[] compressedContent = dest.ToArray();
         var longMsg = new LongMsgInterfaceReq
         {
             SendReq = new LongMsgSendReq
@@ -68,8 +76,18 @@ internal class LongMsgSendService : BaseService<LongMsgSendEventReq, LongMsgSend
                 ProxyType = 0
             }
         };
-        
+
         return ProtoHelper.Serialize(longMsg);
+
+        async ValueTask<List<CommonMessage>> BuildAll(List<BotMessage> messages)
+        {
+            var result = new List<CommonMessage>(messages.Count);
+            foreach (var message in messages)
+            {
+                result.Add(await logic.BuildFake(message));
+            }
+            return result;
+        }
     }
 
     protected override ValueTask<LongMsgSendEventResp> Parse(ReadOnlyMemory<byte> input, BotContext context)
