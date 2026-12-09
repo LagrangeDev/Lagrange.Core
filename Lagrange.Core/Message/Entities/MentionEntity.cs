@@ -36,9 +36,14 @@ public class MentionEntity(long uin, string? display) : IMessageEntity
             }
 
             Display ??= contact.Nickname;
-            if (!Display.StartsWith('@')) Display = '@' + Display;
             Uid = contact.Uid;
         }
+        else
+        {
+            if (string.IsNullOrEmpty(Display)) Display = "@全体成员";
+        }
+
+        if (!Display.StartsWith('@')) Display = '@' + Display;
     }
 
     Task IMessageEntity.Postprocess(BotContext context, BotMessage message)
