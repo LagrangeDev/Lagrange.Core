@@ -31,7 +31,7 @@ public class MessageCache(BotContext lagrange, ILoggerFactory loggerFactory)
             },
         },
         message,
-        TimeSpan.FromSeconds(1)
+        TimeSpan.FromSeconds(10)
     );
     public BotMessage? Get(MessageType type, long uin, ulong sequence) => _cache.Get<BotMessage>(new MessageKey
     {
