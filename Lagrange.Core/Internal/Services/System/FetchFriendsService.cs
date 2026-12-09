@@ -1,5 +1,4 @@
 using Lagrange.Core.Common;
-using Lagrange.Core.Common.Entity;
 using Lagrange.Core.Internal.Events.System;
 using Lagrange.Core.Internal.Packets.Service;
 using Lagrange.Core.Services;
@@ -35,25 +34,6 @@ internal class FetchFriendsService : OidbService<FetchFriendsEventReq, FetchFrie
 
     protected override Task<FetchFriendsEventResp> ProcessResponse(IncPullResponse response, BotContext context)
     {
-        var friends = new List<BotFriend>();
-        var categories = response.Category.Select(t => new BotFriendCategory(t.CategoryId, t.CategoryName, t.CategoryMemberCount, t.CatogorySortId)).ToList();
-        var categoryMap = categories.ToDictionary(t => t.Id, t => t);
-
-        foreach (var f in response.FriendList)
-        {
-            string nickname = f.SubBiz[1].Data[20002];
-            string personalSign = f.SubBiz[1].Data[102];
-            string remark = f.SubBiz[1].Data[103];
-            string qid = f.SubBiz[1].Data[27394];
-
-            var friend = new BotFriend(f.Uin, nickname, f.Uid, remark, personalSign, qid, categoryMap[f.CategoryId])
-            {
-                Age = f.SubBiz[1].NumData[20037],
-                Gender = (BotGender)f.SubBiz[1].NumData[20009]
-            };
-            friends.Add(friend);
-        }
-
-        return Task.FromResult(new FetchFriendsEventResp(friends, categories, response.Cookie));
+        return Task.FromResult(new FetchFriendsEventResp(response.FriendList, response.Category, response.Cookie));
     }
 }
