@@ -158,6 +158,8 @@ Write an implementation of `IEventConverter<TEvent, TData>` in `Lagrange.Milky\E
 - [x] IncomingMessage
   - [x] friend
   - [x] group
+  - [x] temp
+    - [ ] group - It will only return null
 - [ ] IncomingForwardedMessage
 - [ ] GroupEssenceMessage
 - [x] [IncomingSegment](#imcoming-segment)

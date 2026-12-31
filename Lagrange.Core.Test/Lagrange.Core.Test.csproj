@@ -23,6 +23,7 @@
     <ItemGroup>
       <ProjectReference Include="..\Lagrange.Codec\Lagrange.Codec.csproj" />
       <ProjectReference Include="..\Lagrange.Core\Lagrange.Core.csproj" />
+      <ProjectReference Include="..\Lagrange.Milky\Lagrange.Milky.csproj" />
     </ItemGroup>
 
 </Project>
